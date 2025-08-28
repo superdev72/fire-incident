@@ -1,9 +1,25 @@
 import React from "react";
-import { Formik, Form, Field, ErrorMessage } from "formik";
+import { Formik, Form, Field, ErrorMessage, FormikHelpers } from "formik";
 import * as Yup from "yup";
 import { Container, Button } from "react-bootstrap";
 import { useIncidents } from "../api/useIncidents";
 
+// Define form values using an interface
+interface IncidentFormValues {
+  title: string;
+  description: string;
+  incident_type: "Fire" | "Medical" | "Other";
+  location: string;
+  image: File | null;
+}
+
+const initialValues: IncidentFormValues = {
+  title: "",
+  description: "",
+  incident_type: "Fire",
+  location: "",
+  image: null,
+};
 const IncidentForm: React.FC = () => {
   const { createIncident } = useIncidents();
 
@@ -12,31 +28,29 @@ const IncidentForm: React.FC = () => {
     incident_type: Yup.string().required("Type is required"),
   });
 
+  const handleSubmit = async (
+    values: IncidentFormValues,
+    { resetForm }: FormikHelpers<IncidentFormValues>
+  ) => {
+    const formData = new FormData();
+    formData.append("title", values.title);
+    formData.append("incident_type", values.incident_type);
+    if (values.description) formData.append("description", values.description);
+    if (values.location) formData.append("location", values.location);
+    if (values.image) formData.append("image", values.image);
+
+    await createIncident(formData);
+    resetForm();
+    alert("Incident submitted!");
+  };
+
   return (
     <Container className="mt-4">
       <h2>Create Incident</h2>
-      <Formik
-        initialValues={{
-          title: "",
-          description: "",
-          incident_type: "Fire",
-          location: "",
-          image: null as File | null,
-        }}
+      <Formik<IncidentFormValues>
+        initialValues={initialValues}
         validationSchema={IncidentSchema}
-        onSubmit={async (values, { resetForm }) => {
-          const formData = new FormData();
-          formData.append("title", values.title);
-          formData.append("incident_type", values.incident_type);
-          if (values.description)
-            formData.append("description", values.description);
-          if (values.location) formData.append("location", values.location);
-          if (values.image) formData.append("image", values.image);
-
-          await createIncident(formData);
-          resetForm();
-          alert("Incident submitted!");
-        }}
+        onSubmit={handleSubmit}
       >
         {({ setFieldValue }) => (
           <Form>
