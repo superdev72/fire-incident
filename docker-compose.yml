@@ -1,0 +1,22 @@
+version: "3.9"
+services:
+  backend:
+    build: ./fire-incident-backend
+    container_name: fire_incident_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./fire-incident-backend/uploads:/app/uploads
+      - ./fire-incident-backend/incidents.db:/app/incidents.db
+    restart: always
+
+  frontend:
+    build: ./fire-incident-frontend
+    container_name: fire_incident_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+    stdin_open: true
+    tty: true
+    restart: always
